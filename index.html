@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Análise Técnica da Rede em Anel — UHE Garibaldi — Etapa 1: Backbone Principal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* paleta */
+    --coral:#F2935C;
+    --coral-ink:#C85A2E;
+    --peach:#FBD7A5;
+    --peach-deep:#F0C384;
+    --mint:#7ED9B4;
+    --mint-ink:#1E8F6C;
+    --teal:#00AEC7;
+    --teal-deep:#0B87A0;
+    --navy:#1F4C81;
+    --navy-deep:#163A66;
+
+    --bg:#FBF7F0;
+    --panel:#FFFFFF;
+    --panel2:#F6EEE0;
+    --line:#E7DCC8;
+    --text:#1B2C42;
+    --muted:#748097;
+
+    --accent:var(--mint-ink);
+    --danger:var(--coral-ink);
+    --warn:var(--teal-deep);
+    --info:var(--navy);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Inter","Segoe UI",Arial,sans-serif;
+    line-height:1.6; font-size:15.5px;
+  }
+  .mono{font-family:"JetBrains Mono","Consolas",monospace;}
+  header.cover{
+    padding:64px 48px 48px; border-bottom:3px solid var(--navy);
+    background:linear-gradient(120deg,var(--peach) 0%,var(--bg) 55%);
+  }
+  header.cover .eyebrow{color:var(--navy-deep); font-family:"JetBrains Mono",monospace; letter-spacing:.14em; font-size:12.5px; text-transform:uppercase; font-weight:600;}
+  header.cover h1{font-family:"Sora",sans-serif; font-size:36px; margin:12px 0 8px; font-weight:800; max-width:1080px; color:var(--navy-deep); letter-spacing:-.01em;}
+  header.cover .sub{color:#3d4d63; font-size:16.5px; max-width:760px;}
+  .meta-row{display:flex; gap:14px; margin-top:28px; flex-wrap:wrap;}
+  .meta-item{
+    border-left:3px solid var(--teal); background:var(--panel);
+    padding:10px 16px; border-radius:0 8px 8px 0; box-shadow:0 1px 3px rgba(31,76,129,.08);
+  }
+  .meta-item .k{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:600;}
+  .meta-item .v{font-family:"JetBrains Mono",monospace; font-size:14.5px; margin-top:3px; color:var(--navy-deep); font-weight:600;}
+  main{max-width:1360px; margin:0 auto; padding:8px 56px 100px;}
+  section{padding:46px 0; border-bottom:1px solid var(--line);}
+  section:last-child{border-bottom:none;}
+  h2{font-family:"Sora",sans-serif; font-size:23px; margin:0 0 8px; display:flex; align-items:baseline; gap:14px; color:var(--navy-deep); font-weight:700;}
+  h2 .num{font-family:"JetBrains Mono",monospace; color:var(--coral); font-size:15px; font-weight:600;}
+  h3{font-family:"Sora",sans-serif; font-size:17px; margin:28px 0 10px; color:var(--navy-deep); font-weight:600;}
+  h3 .num{color:var(--teal-deep); font-family:"JetBrains Mono",monospace; font-size:13px; margin-right:6px;}
+  p{color:#3a4a60; max-width:1000px; text-align:justify; text-justify:inter-word; hyphens:auto;}
+  ul, ol{color:#3a4a60; max-width:1000px; padding-left:22px;}
+  li{margin:5px 0; text-align:justify; text-justify:inter-word; hyphens:auto;}
+  strong{color:var(--navy-deep); font-weight:600;}
+  a{color:var(--teal-deep);}
+  .callout{
+    border:1px solid var(--line); border-left:4px solid var(--teal);
+    background:var(--panel); border-radius:8px; padding:16px 20px; margin:20px 0; max-width:1000px;
+    box-shadow:0 1px 4px rgba(31,76,129,.06);
+  }
+  .callout.danger{border-left-color:var(--coral);}
+  .callout.ok{border-left-color:var(--mint-ink);}
+  .callout .tag{font-family:"JetBrains Mono",monospace; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--teal-deep); margin-bottom:6px; display:block; font-weight:600;}
+  .callout.danger .tag{color:var(--coral-ink);}
+  .callout.ok .tag{color:var(--mint-ink);}
+  table.data{border-collapse:collapse; width:100%; margin:18px 0; font-size:13.6px;}
+  table.data.small{font-size:12.6px;}
+  table.data th{
+    text-align:left; background:var(--navy-deep); color:#f2f6fa;
+    font-weight:600; padding:9px 10px; border-bottom:2px solid var(--navy);
+    text-transform:uppercase; font-size:10.8px; letter-spacing:.05em;
+  }
+  table.data td{padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; background:var(--panel);}
+  table.data td.small{font-size:11px; color:var(--muted);}
+  table.data tr:hover td{background:var(--panel2);}
+  tr.row-critical td{background:rgba(242,147,92,0.14);}
+  tr.row-critical td:first-child{border-left:3px solid var(--coral);}
+  tr.row-mrm td{background:rgba(0,174,199,0.12);}
+  tr.row-mrm td:first-child{border-left:3px solid var(--teal);}
+  tr.row-branch td{background:rgba(251,215,165,0.35);}
+  tr.row-closing td{background:rgba(126,217,180,0.20);}
+  .prio-critical{color:var(--coral-ink); font-weight:700;}
+  .prio-high{color:var(--teal-deep); font-weight:700;}
+  .prio-med{color:var(--navy);}
+  .prio-low{color:var(--muted);}
+  .diagram-wrap{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin:18px 0; box-shadow:0 1px 4px rgba(31,76,129,.06);}
+  .diagram-wrap svg{width:100%; height:auto; display:block;}
+  .legend{display:flex; gap:20px; flex-wrap:wrap; margin-top:12px; font-size:12.5px; color:var(--muted);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .dot{width:11px; height:11px; border-radius:50%; display:inline-block;}
+  .dot.green{background:var(--mint-ink);} .dot.red{background:var(--coral);} .dot.gold{background:var(--teal);}
+  .badge{display:inline-block; font-family:"JetBrains Mono",monospace; font-size:11px; padding:2px 8px; border-radius:4px; border:1px solid var(--line); color:var(--muted); background:var(--panel2);}
+  .badge.confirmado{color:var(--mint-ink); border-color:var(--mint-ink);}
+  .badge.provavel{color:var(--coral-ink); border-color:var(--coral);}
+  code{font-family:"JetBrains Mono",monospace; background:var(--panel2); padding:1px 6px; border-radius:4px; font-size:13px; color:var(--navy-deep);}
+  pre{
+    background:var(--navy-deep); border:1px solid var(--navy); border-radius:10px; padding:16px 18px;
+    overflow-x:auto; font-family:"JetBrains Mono",monospace; font-size:12.8px; line-height:1.65; color:#eaf1f8; max-width:1000px;
+  }
+  .toc{columns:3; gap:32px; max-width:1300px;}
+  .toc a{display:block; color:var(--muted); text-decoration:none; padding:4px 0; font-size:13.8px;}
+  .toc a:hover{color:var(--navy-deep);}
+  .toc .n{color:var(--coral-ink); font-family:"JetBrains Mono",monospace; margin-right:8px; font-weight:600;}
+  footer{padding:32px 48px; color:var(--muted); font-size:12.5px; border-top:1px solid var(--line); text-align:center;}
+  .switchgrid{display:flex; flex-direction:column; gap:22px; margin:22px 0;}
+  .switchcard{
+    border-radius:12px; border:1px solid var(--line); background:var(--panel);
+    padding:18px 20px 20px; box-shadow:0 1px 4px rgba(31,76,129,.06);
+    border-top:4px solid var(--mint-ink);
+  }
+  .switchcard.critical{border-top-color:var(--coral);}
+  .switchcard-head{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:10px;}
+  .switchcard-head h4{font-family:"Sora",sans-serif; font-size:18px; margin:0; color:var(--navy-deep); font-weight:700;}
+  .switchcard-head h4 .loc{font-family:"Inter",sans-serif; font-weight:500; font-size:14px; color:var(--muted);}
+  .head-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .progress-badge{
+    font-family:"JetBrains Mono",monospace; font-size:11.5px; font-weight:600; color:var(--navy);
+    background:var(--panel2); border:1px solid var(--line); border-radius:20px; padding:4px 11px;
+  }
+  .progress-badge.done{color:var(--mint-ink); border-color:var(--mint-ink); background:rgba(126,217,180,.18);}
+  .chkcell{width:34px; text-align:center !important;}
+  input.taskchk{width:17px; height:17px; accent-color:var(--mint-ink); cursor:pointer;}
+  tr.chkrow.done td{opacity:.5; text-decoration:line-through;}
+  tr.chkrow.done td.chkcell{opacity:1; text-decoration:none;}
+  #global-progress{
+    position:sticky; top:0; z-index:20; background:var(--navy-deep); color:#eaf1f8;
+    padding:9px 20px; font-family:"JetBrains Mono",monospace; font-size:12.5px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  #global-progress .bar{flex:1; max-width:320px; height:7px; background:rgba(255,255,255,.18); border-radius:4px; overflow:hidden;}
+  #global-progress .bar-fill{height:100%; background:var(--mint); width:0%; transition:width .25s;}
+  #global-progress button{
+    font-family:"JetBrains Mono",monospace; font-size:11px; background:transparent; color:#eaf1f8;
+    border:1px solid rgba(255,255,255,.35); border-radius:6px; padding:4px 10px; cursor:pointer;
+  }
+  #global-progress button:hover{background:rgba(255,255,255,.12);}
+  .statuspill{
+    font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:600; letter-spacing:.04em;
+    padding:4px 12px; border-radius:20px; text-transform:uppercase; white-space:nowrap;
+  }
+  .statuspill.crit{background:rgba(242,147,92,.18); color:var(--coral-ink); border:1px solid var(--coral);}
+  .statuspill.ok{background:rgba(126,217,180,.22); color:var(--mint-ink); border:1px solid var(--mint-ink);}
+  table.paramtable td:nth-child(4){color:var(--navy); font-weight:500;}
+  table.paramtable tr.hl td{background:rgba(242,147,92,.16); font-weight:600;}
+  tr.chkrow.diverge td{background:rgba(251,215,165,.32);}
+  tr.chkrow.diverge td:first-child{border-left:3px solid var(--coral);}
+  .warnbadge{
+    display:inline-block; font-family:"JetBrains Mono",monospace; font-size:10.5px; font-weight:700;
+    letter-spacing:.03em; text-transform:uppercase; color:#7a3f14; background:var(--peach);
+    border:1px solid var(--coral); border-radius:20px; padding:2px 9px; margin-left:6px; white-space:nowrap;
+  }
+  .warnbadge.card{
+    font-size:11px; color:var(--coral-ink); background:rgba(242,147,92,.16); border-color:var(--coral);
+    margin-left:0;
+  }
+  .note{max-width:1000px; font-size:13.5px; color:var(--muted); margin-top:12px; padding:10px 14px; border-left:3px solid var(--line); background:var(--panel2); border-radius:0 6px 6px 0;}
+  .note.crit{border-left-color:var(--coral); color:var(--coral-ink); background:rgba(242,147,92,.10);}
+  .note.ok{border-left-color:var(--mint-ink); color:var(--mint-ink); background:rgba(126,217,180,.10);}
+  .timeline-grid{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:20px 0; max-width:1000px;}
+  .timeline-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:0 1px 4px rgba(31,76,129,.06);}
+  .timeline-col-head{font-family:"Sora",sans-serif; font-weight:700; font-size:15px; color:var(--navy-deep); margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--line);}
+  .timeline-col-head span{display:block; font-family:"Inter",sans-serif; font-weight:400; font-size:12px; color:var(--muted); margin-top:2px;}
+  .timeline-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
+  .timeline-list li{display:flex; align-items:baseline; gap:10px; text-align:left; margin:0;}
+  .tstep{font-family:"JetBrains Mono",monospace; font-size:12px; font-weight:700; color:#fff; background:var(--teal); border-radius:20px; padding:2px 8px; min-width:26px; text-align:center;}
+  .tsw{font-family:"JetBrains Mono",monospace; font-weight:700; color:var(--navy-deep); font-size:14.5px;}
+  .tnote{color:var(--muted); font-size:12.5px;}
+  @media (max-width:720px){ .timeline-grid{grid-template-columns:1fr;} }
+  @media print{
+    body{background:#fff; color:#111;}
+  }
+</style>
+</head>
+<body>
+
+<div id="global-progress">
+  <span id="global-progress-label" class="mono">Checklist: 0/272 concluídos</span>
+  <div class="bar"><div class="bar-fill" id="global-progress-bar"></div></div>
+  <button id="reset-checklist" type="button">Reiniciar checklist</button>
+</div>
+
+<header class="cover">
+  <div class="eyebrow">Relatório técnico · Etapa 1 · Rede Ethernet Industrial</div>
+  <h1>Diagnóstico e Correção do Backbone Principal em Anel — UHE Garibaldi</h1>
+  <div class="sub">Switches Hirschmann MACH104 · Protocolo MRP · Documento consolidado a partir de planilha DE/PARA validada em campo, arquivos de configuração (.ocf) de 21 switches e validação direta com a equipe de campo.</div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="k">Escopo</div><div class="v">Anel principal (16 switches)</div></div>
+    <div class="meta-item"><div class="k">Switches analisados</div><div class="v">22 (.ocf recebidos)</div></div>
+    <div class="meta-item"><div class="k">MRM identificado</div><div class="v">SW2 (PIR-C1)</div></div>
+    <div class="meta-item"><div class="k">Achado crítico</div><div class="v" style="color:var(--danger)">10 switches com MRP inativo</div></div>
+  </div>
+</header>
+
+<main>
+
+<section id="toc">
+  <h2><span class="num">00</span> Sumário</h2>
+  <div class="toc">
+    <a href="#s1"><span class="n">01</span>Resumo executivo</a>
+    <a href="#s2"><span class="n">02</span>Objetivos</a>
+    <a href="#s3"><span class="n">03</span>Escopo e exclusões</a>
+    <a href="#s4"><span class="n">04</span>Arquivos analisados</a>
+    <a href="#s5"><span class="n">05</span>Limitações</a>
+    <a href="#s6"><span class="n">06</span>Inventário dos switches</a>
+    <a href="#s7"><span class="n">07</span>Topologia física atual</a>
+    <a href="#s8"><span class="n">08</span>Topologia lógica atual (MRP)</a>
+    <a href="#s9"><span class="n">09</span>Tabela completa de enlaces</a>
+    <a href="#s10"><span class="n">10</span>Divergências entre fontes</a>
+    <a href="#s11"><span class="n">11</span>Diagnóstico geral</a>
+    <a href="#s12"><span class="n">12</span>Principais falhas encontradas</a>
+    <a href="#s13"><span class="n">13</span>Análise do MRP</a>
+    <a href="#s14"><span class="n">14</span>Análise de VLANs do backbone</a>
+    <a href="#s15"><span class="n">15</span>RSTP / MSTP / LAG / Coupling</a>
+    <a href="#s16"><span class="n">16</span>Possíveis loops identificados</a>
+    <a href="#s17"><span class="n">17</span>Conexões secundárias no limite do backbone</a>
+    <a href="#s18"><span class="n">18</span>Proteções contra propagação de loops</a>
+    <a href="#s19"><span class="n">19</span>Diagnóstico individual por switch</a>
+    <a href="#s20"><span class="n">20</span>Topologia ideal proposta</a>
+    <a href="#s21"><span class="n">21</span>Comparação atual × ideal</a>
+    <a href="#s22"><span class="n">22</span>Plano detalhado de correção</a>
+    <a href="#s23"><span class="n">23</span>Sequência de implantação</a>
+    <a href="#s24"><span class="n">24</span>Plano de testes</a>
+    <a href="#s25"><span class="n">25</span>Plano de rollback</a>
+    <a href="#s26"><span class="n">26</span>Pendências para a Etapa 2</a>
+    <a href="#s27"><span class="n">27</span>Conclusão</a>
+    <a href="#s28"><span class="n">28</span>Anexos técnicos</a>
+  </div>
+</section>
+
+<section id="s1">
+  <h2><span class="num">01</span> Resumo executivo</h2>
+  <p>O anel principal da UHE Garibaldi, formado por 16 switches Hirschmann MACH104 em protocolo MRP, <strong>não opera hoje como anel redundante</strong>. A causa raiz confirmada em campo é que <strong>10 dos 16 switches do backbone (62,5%)</strong> — SW5, SW6, SW7, SW8, SW9, SW10, SW11, SW12, SW13 e SW14 — nunca tiveram o MRP efetivamente colocado em produção: o parâmetro está configurado, mas com estado <code>notInService</code> em vez de <code>active</code>. A configuração de VLAN e porta desses mesmos switches está correta, o que torna a correção pontual e de baixo risco: não é necessário mexer em VLAN, cabeamento ou portas físicas — apenas ativar o MRP, switch a switch, em sequência controlada.</p>
+  <p>Adicionalmente, foram identificadas <strong>duas ramificações que tocam o anel principal em dois pontos cada</strong>, caracterizando caminhos paralelos candidatos a subanel/Network Coupling. Por decisão operacional já validada com o cliente, ambas terão um dos dois enlaces desabilitado provisoriamente até a Etapa 2, mantendo supervisão e conectividade — apenas a redundância local é perdida enquanto isso.</p>
+  <div class="callout ok">
+    <span class="tag">Confirmado com o cliente</span>
+    A ativação dos 10 switches pode ser feita com a planta em operação normal, switch a switch, sem necessidade de janela de manutenção com o anel fora de serviço.
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">02</span> Objetivos desta etapa</h2>
+  <ul>
+    <li>Reconstruir a topologia física e lógica atual do anel principal e confirmá-la com o cliente;</li>
+    <li>Identificar e confirmar a causa raiz do não funcionamento do anel;</li>
+    <li>Levantar todas as divergências entre planilha DE/PARA, arquivos de configuração e projeto;</li>
+    <li>Produzir diagnóstico individual e específico por switch, sem recomendações genéricas;</li>
+    <li>Definir a topologia ideal do anel, o plano de correção faseado, o plano de testes e o plano de rollback;</li>
+    <li>Isolar — sem detalhar internamente — as ramificações que podem comprometer a estabilidade do anel, deixando-as protegidas provisoriamente e documentadas para a Etapa 2.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="num">03</span> Escopo e exclusões</h2>
+  <h3><span class="num">3.1</span>Incluído nesta etapa</h3>
+  <ul>
+    <li>Os 16 switches do anel principal (VLAN MRP 3 — "FHR-VLAN");</li>
+    <li>O protocolo MRP: papéis, ring ports, VLAN, Domain ID, recovery delay, estado operacional;</li>
+    <li>O ponto de contato das duas ramificações candidatas a subanel com o backbone (sem análise interna delas);</li>
+    <li>Plano de correção, testes e rollback do backbone.</li>
+  </ul>
+  <h3><span class="num">3.2</span>Excluído desta etapa (fica para a Etapa 2)</h3>
+  <ul>
+    <li>Topologia interna das ramificações SW23/SW24 (Abdon Batista) e SW15/SW16/SW19/SW20 (UAC-PC/UAC-U4);</li>
+    <li>Definição final de subanel, Ring Coupling ou Network Coupling para essas duas ramificações;</li>
+    <li>Painéis, CLPs, IHMs, relés e demais equipamentos abaixo dos switches principais;</li>
+    <li>SW21, SW22, SW25–SW30 — fora do anel principal atual (ver seção 5).</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="num">04</span> Arquivos analisados</h2>
+  <table class="data small">
+    <thead><tr><th>Arquivo</th><th>Conteúdo</th><th>Uso</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">Planilha DE/PARA (.xlsx)</td><td>23 enlaces físicos, conferidos em campo</td><td>Fonte de maior prioridade para a topologia física</td></tr>
+      <tr><td class="mono">Informacoes_switches.zip</td><td>21 pastas — 1 arquivo <code>.ocf</code> por switch + 13–18 capturas de tela cada</td><td>Configuração efetivamente aplicada (MRP, VLAN, portas)</td></tr>
+      <tr><td class="mono">Arquitetura_Orientativa_REV10.pdf</td><td>Projeto orientativo, 10 folhas</td><td>Referência secundária — parcialmente desatualizado (confirmado: SW21/SW22 removidos do anel atual)</td></tr>
+      <tr><td class="mono">log_falha_SW23_SW24.txt</td><td>Stack trace Java do software de gerência Hirschmann</td><td>Não é log de rede — descartado como evidência de estado de rede</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span> Limitações da análise</h2>
+  <ul>
+    <li><strong>SW21 e SW22:</strong> constavam no projeto orientativo, mas foram <strong>confirmados como removidos da rede em anel atual</strong> — não fazem mais parte do escopo.</li>
+    <li>As ~340 capturas de tela por switch ainda não foram individualmente catalogadas quanto a vizinhos LLDP e contadores de porta; os achados desta etapa se apoiam em planilha DE/PARA (prioridade 1) e arquivos <code>.ocf</code> (prioridade 3), <strong>sem confirmação cruzada por LLDP</strong> nesta rodada.</li>
+    <li>O <code>.ocf</code> reflete configuração salva/exportada, não necessariamente o estado operacional em tempo real no instante da leitura — mitigado pela validação direta com a equipe de campo (achado do MRP inativo confirmado como real).</li>
+    <li>Não há estatísticas de porta, tabelas MAC nem diagnóstico de SFP entre os arquivos recebidos.</li>
+  </ul>
+</section>
+
+
+<section id="s6">
+  <h2><span class="num">06</span> Inventário dos switches (fonte: arquivos .ocf)</h2>
+  <p>Todos os 22 switches são Hirschmann MACH104 (variant L2P), rede de gerência 10.0.1.0/16. As linhas em vermelho indicam MRP inativo (achado crítico); a linha em azul indica o MRP Manager (SW2).</p>
+  <table class="data">
+<thead><tr><th>Switch</th><th>Local</th><th>IP</th><th>FW</th><th>Ring Port 1</th><th>Ring Port 2</th><th>Papel MRP</th><th>VLAN MRP</th><th>Estado MRP</th><th>Recovery Delay</th></tr></thead>
+<tbody>
+<tr class=""><td class="mono">SW1</td><td>PIR-C1</td><td class="mono">10.0.1.50</td><td class="mono">09.0.00</td><td class="mono">11</td><td class="mono">12</td><td>MRC</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-mrm"><td class="mono">SW2</td><td>PIR-C1</td><td class="mono">10.0.1.51</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">12</td><td>MRM</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class=""><td class="mono">SW3</td><td>UAC-CF</td><td class="mono">10.0.1.52</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">4</td><td>MRC</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class=""><td class="mono">SW4</td><td>UAC-CF</td><td class="mono">10.0.1.53</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">4</td><td>MRC</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW5</td><td>UAC-U1</td><td class="mono">10.0.1.54</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW6</td><td>UAC-U1</td><td class="mono">10.0.1.55</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW7</td><td>UAC-U2</td><td class="mono">10.0.1.56</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW8</td><td>UAC-U2</td><td class="mono">10.0.1.57</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW9</td><td>UAC-U3</td><td class="mono">10.0.1.58</td><td class="mono">07.0.00</td><td class="mono">3</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW10</td><td>UAC-U3</td><td class="mono">10.0.1.59</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">7</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW11</td><td>UAC-TA</td><td class="mono">10.0.1.60</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW12</td><td>UAC-TA</td><td class="mono">10.0.1.61</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW13</td><td>UAC-SE</td><td class="mono">10.0.1.62</td><td class="mono">07.0.00</td><td class="mono">2</td><td class="mono">16</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class="row-critical"><td class="mono">SW14</td><td>UAC-SE</td><td class="mono">10.0.1.63</td><td class="mono">07.0.00</td><td class="mono">2</td><td class="mono">16</td><td>MRC</td><td class="mono">3</td><td><strong>Inativo</strong></td><td class="mono">1</td></tr>
+<tr class=""><td class="mono">SW17</td><td>PIR-PC</td><td class="mono">10.0.1.66</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">4</td><td>MRC</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class=""><td class="mono">SW18</td><td>PIR-PC</td><td class="mono">10.0.1.67</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">4</td><td>MRC</td><td class="mono">3</td><td><strong>Ativo</strong></td><td class="mono">1</td></tr>
+<tr class=""><td class="mono">SW15</td><td>UAC-PC</td><td class="mono">10.0.1.64</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+<tr class=""><td class="mono">SW16</td><td>UAC-PC</td><td class="mono">10.0.1.65</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+<tr class=""><td class="mono">SW19</td><td>UAC-U4</td><td class="mono">10.0.1.68</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+<tr class=""><td class="mono">SW20</td><td>UAC-U4</td><td class="mono">10.0.1.69</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">2</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+<tr class=""><td class="mono">SW23</td><td>SE-ABT</td><td class="mono">10.0.1.82</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">6</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+<tr class=""><td class="mono">SW24</td><td>SE-ABT</td><td class="mono">10.0.1.83</td><td class="mono">07.0.00</td><td class="mono">1</td><td class="mono">6</td><td>MRC</td><td class="mono">2</td><td><strong>Ativo</strong></td><td class="mono">2</td></tr>
+</tbody></table>
+</section>
+
+<section id="s7">
+  <h2><span class="num">07</span> Topologia física atual do anel principal</h2>
+  <p>Reconstrução baseada na planilha DE/PARA (prioridade 1), com o fechamento SW1↔SW2 confirmado como fibra direta em validação com o cliente. Nós em <span style="color:var(--danger)">vermelho</span> indicam switches com MRP configurado, porém inativo. As caixas em dourado são as duas ramificações candidatas a subanel, tocando o anel em dois pontos cada.</p>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">
+<rect x="0" y="0" width="1000" height="800" fill="#FFFFFF"/>
+<line x1="470.0" y1="175.0" x2="556.1" y2="192.1" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="556.1" y1="192.1" x2="629.1" y2="240.9" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="629.1" y1="240.9" x2="677.9" y2="313.9" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="677.9" y1="313.9" x2="695.0" y2="400.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="695.0" y1="400.0" x2="677.9" y2="486.1" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="677.9" y1="486.1" x2="629.1" y2="559.1" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="629.1" y1="559.1" x2="556.1" y2="607.9" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="556.1" y1="607.9" x2="470.0" y2="625.0" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="470.0" y1="625.0" x2="383.9" y2="607.9" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="383.9" y1="607.9" x2="310.9" y2="559.1" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="310.9" y1="559.1" x2="262.1" y2="486.1" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="262.1" y1="486.1" x2="245.0" y2="400.0" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="245.0" y1="400.0" x2="262.1" y2="313.9" stroke="#E2703A" stroke-width="4" stroke-dasharray="7,5"/>
+<line x1="262.1" y1="313.9" x2="310.9" y2="240.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="310.9" y1="240.9" x2="383.9" y2="192.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="383.9" y1="192.1" x2="470.0" y2="175.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="262.1" y1="486.1" x2="87.5" y2="476.1" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<line x1="245.0" y1="400.0" x2="87.5" y2="476.1" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<rect x="3.5" y="452.1" width="168" height="48" rx="9" fill="#FBF7F0" stroke="#00AEC7" stroke-width="1.6"/>
+<text x="87.5" y="474.1" fill="#163A66" font-size="13" font-weight="600" text-anchor="middle">SW23–SW24</text>
+<text x="87.5" y="491.1" fill="#748097" font-size="10.3" text-anchor="middle">candidato a subanel</text>
+<line x1="262.1" y1="313.9" x2="145.7" y2="183.3" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<line x1="310.9" y1="240.9" x2="145.7" y2="183.3" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<rect x="40.7" y="159.3" width="210" height="48" rx="9" fill="#FBF7F0" stroke="#00AEC7" stroke-width="1.6"/>
+<text x="145.7" y="181.3" fill="#163A66" font-size="13" font-weight="600" text-anchor="middle">SW15–16–19–20 (VLAN2)</text>
+<text x="145.7" y="198.3" fill="#748097" font-size="10.3" text-anchor="middle">toca o anel em 2 pontos</text>
+<circle cx="470.0" cy="175.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="470.0" y="129.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW1</text>
+<circle cx="556.1" cy="192.1" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="573.7" y="149.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW5</text>
+<text x="573.7" y="165.6" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="629.1" cy="240.9" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="661.6" y="208.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW6</text>
+<text x="661.6" y="224.4" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="677.9" cy="313.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="720.4" y="296.3" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW3</text>
+<circle cx="695.0" cy="400.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="741.0" y="400.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW4</text>
+<circle cx="677.9" cy="486.1" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="720.4" y="503.7" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW7</text>
+<text x="720.4" y="519.7" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="629.1" cy="559.1" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="661.6" y="591.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW8</text>
+<text x="661.6" y="607.6" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="556.1" cy="607.9" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="573.7" y="650.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW9</text>
+<text x="573.7" y="666.4" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="470.0" cy="625.0" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="470.0" y="671.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW10</text>
+<text x="470.0" y="687.0" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="383.9" cy="607.9" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="366.3" y="650.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW11</text>
+<text x="366.3" y="666.4" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="310.9" cy="559.1" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="278.4" y="591.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW12</text>
+<text x="278.4" y="607.6" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="262.1" cy="486.1" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="219.6" y="503.7" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW13</text>
+<text x="219.6" y="519.7" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="245.0" cy="400.0" r="22" fill="#F2935C" stroke="#163A66" stroke-width="2"/>
+<text x="199.0" y="400.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW14</text>
+<text x="199.0" y="416.0" fill="#E2703A" font-size="10.5" text-anchor="middle" font-weight="600">MRP inativo</text>
+<circle cx="262.1" cy="313.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="219.6" y="296.3" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW17</text>
+<circle cx="310.9" cy="240.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="278.4" y="208.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW18</text>
+<circle cx="383.9" cy="192.1" r="26" fill="#3FAE85" stroke="#1F4C81" stroke-width="4"/>
+<text x="366.3" y="149.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW2</text>
+<text x="366.3" y="165.6" fill="#1F4C81" font-size="10.5" text-anchor="middle" font-weight="600">MRM</text>
+</svg>
+    <div class="legend">
+      <span><span class="dot green"></span> MRP ativo</span>
+      <span><span class="dot red"></span> MRP inativo (achado crítico)</span>
+      <span><span class="dot gold" style="border-radius:2px"></span> Ramificação candidata a subanel</span>
+      <span>Borda azul = MRM (SW2)</span>
+    </div>
+  </div>
+  <div class="callout danger">
+    <span class="tag">Achado confirmado com o cliente</span>
+    Os 10 switches em vermelho nunca tiveram o MRP colocado em produção desde a instalação — não é uma regressão de configuração, é uma implantação que ficou incompleta. Isso é tratado como <strong>alteração obrigatória</strong> no plano de correção (seção 22), sem necessidade de investigar "o que quebrou".
+  </div>
+</section>
+
+<section id="s8">
+  <h2><span class="num">08</span> Topologia lógica atual (papéis MRP)</h2>
+  <table class="data">
+    <thead><tr><th>Papel</th><th>Switches</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr class="row-mrm"><td><strong>MRM (Manager)</strong></td><td class="mono">SW2</td><td>Único manager identificado no domínio — correto</td></tr>
+      <tr><td>MRC (Client) — ativos</td><td class="mono">SW1, SW3, SW4, SW17, SW18</td><td>Configuração e estado corretos</td></tr>
+      <tr class="row-critical"><td>MRC (Client) — <strong>inativos</strong></td><td class="mono">SW5, SW6, SW7, SW8, SW9, SW10, SW11, SW12, SW13, SW14</td><td><strong>Achado crítico confirmado</strong> — ver seção 13</td></tr>
+    </tbody>
+  </table>
+  <p>Como o caminho físico contínuo já existe (confirmado pelo DE/PARA), o anel se comporta hoje como uma topologia de árvore com dois trechos ativos nas pontas (SW1–SW3/SW4 e SW14(vizinho SW17)–SW2) e um trecho central inteiro sem proteção MRP.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="num">09</span> Tabela completa de enlaces (DE/PARA)</h2>
+  <table class="data">
+<thead><tr><th>Switch origem</th><th>Porta</th><th>Switch destino</th><th>Porta</th><th>Confiança</th><th>Papel no anel</th></tr></thead>
+<tbody>
+<tr class=""><td class="mono">SW1</td><td class="mono">11</td><td class="mono">SW5</td><td class="mono">3</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW5</td><td class="mono">7</td><td class="mono">SW6</td><td class="mono">7</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW6</td><td class="mono">3</td><td class="mono">SW3</td><td class="mono">3</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW3</td><td class="mono">4</td><td class="mono">SW4</td><td class="mono">4</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW4</td><td class="mono">3</td><td class="mono">SW7</td><td class="mono">3</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW7</td><td class="mono">7</td><td class="mono">SW8</td><td class="mono">7</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW8</td><td class="mono">3</td><td class="mono">SW9</td><td class="mono">3</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW9</td><td class="mono">7</td><td class="mono">SW10</td><td class="mono">7</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW10</td><td class="mono">1</td><td class="mono">SW11</td><td class="mono">1</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW11</td><td class="mono">2</td><td class="mono">SW12</td><td class="mono">2</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW12</td><td class="mono">1</td><td class="mono">SW13</td><td class="mono">2</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW13</td><td class="mono">16</td><td class="mono">SW14</td><td class="mono">16</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW14</td><td class="mono">2</td><td class="mono">SW17</td><td class="mono">1</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW17</td><td class="mono">4</td><td class="mono">SW18</td><td class="mono">4</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class=""><td class="mono">SW18</td><td class="mono">1</td><td class="mono">SW2</td><td class="mono">1</td><td>Confirmado</td><td>Anel principal</td></tr>
+<tr class="row-closing"><td class="mono">SW2</td><td class="mono">12</td><td class="mono">SW1</td><td class="mono">12</td><td>Confirmado (validado pelo cliente — fibra direta)</td><td>Anel principal — fechamento do anel</td></tr>
+<tr class="row-branch"><td class="mono">SW13</td><td class="mono">1</td><td class="mono">SW23</td><td class="mono">1</td><td>Confirmado</td><td>Ramificação candidata a subanel</td></tr>
+<tr class="row-branch"><td class="mono">SW23</td><td class="mono">6</td><td class="mono">SW24</td><td class="mono">6</td><td>Confirmado</td><td>Ramificação candidata a subanel</td></tr>
+<tr class="row-branch"><td class="mono">SW24</td><td class="mono">1</td><td class="mono">SW14</td><td class="mono">1</td><td>Confirmado</td><td>Ramificação candidata a subanel</td></tr>
+<tr class="row-branch"><td class="mono">SW18</td><td class="mono">3</td><td class="mono">SW20</td><td class="mono">1</td><td>Confirmado</td><td>Ramificação candidata a subanel (VLAN2)</td></tr>
+<tr class="row-branch"><td class="mono">SW20</td><td class="mono">2</td><td class="mono">SW19</td><td class="mono">2</td><td>Confirmado</td><td>Ramificação candidata a subanel (VLAN2)</td></tr>
+<tr class="row-branch"><td class="mono">SW19</td><td class="mono">1</td><td class="mono">SW16</td><td class="mono">1</td><td>Confirmado</td><td>Ramificação candidata a subanel (VLAN2)</td></tr>
+<tr class="row-branch"><td class="mono">SW16</td><td class="mono">2</td><td class="mono">SW15</td><td class="mono">2</td><td>Confirmado</td><td>Ramificação candidata a subanel (VLAN2)</td></tr>
+<tr class="row-branch"><td class="mono">SW15</td><td class="mono">1</td><td class="mono">SW17</td><td class="mono">3</td><td>Confirmado</td><td>Ramificação candidata a subanel (VLAN2)</td></tr>
+</tbody></table>
+</section>
+
+<section id="s10">
+  <h2><span class="num">10</span> Divergências entre fontes</h2>
+  <table class="data small">
+    <thead><tr><th>Fonte</th><th>Achado</th><th>Situação</th></tr></thead>
+    <tbody>
+      <tr><td>Projeto (REV10)</td><td>Lista SW21 e SW22 na Sala de Comando SE Interligadora Barra Grande, participando do anel</td><td><span class="badge">Divergente</span> — <strong>confirmado com o cliente:</strong> esses switches foram removidos da rede em anel atual</td></tr>
+      <tr><td>Projeto (REV10)</td><td>Nota: "fechamento do anel via DIO do MUX da ABB" para o trecho SW1↔SW2</td><td><span class="badge">Divergente</span> — <strong>confirmado com o cliente:</strong> é fibra direta switch-a-switch, não passa por MUX de terceiros</td></tr>
+      <tr><td>DE/PARA × OCF (SW13/SW23/SW24/SW14)</td><td>SW23 e SW24 tratam o enlace para SW13/SW14 como ring port próprio; SW13/SW14 não tratam o enlace equivalente como ring port</td><td><span class="badge provavel">Provável</span> — assimetria de configuração característica de ramificação ainda não formalizada como subanel (pendente Etapa 2)</td></tr>
+      <tr><td>OCF (todos os 21 switches)</td><td>Firmware 07.0.00 em 20 switches, SW1 em 09.0.00</td><td><span class="badge confirmado">Confirmado</span> — divergência de versão, não bloqueante, a validar compatibilidade</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s11">
+  <h2><span class="num">11</span> Diagnóstico geral</h2>
+  <p>O anel principal não funciona como redundante porque <strong>62,5% dos switches do backbone estão com MRP desativado</strong>, apesar da configuração de VLAN e porta estar correta em todos eles. A correção é, portanto, uma ativação de parâmetro (RowStatus), não uma reconfiguração de rede. Paralelamente, duas ramificações tocam o anel em dois pontos cada, criando caminhos paralelos fora do controle do MRP — ambas serão contidas provisoriamente (seção 22, Fase 4) com a perda apenas de redundância local, mantendo supervisão e conectividade, conforme validado com o cliente.</p>
+</section>
+
+<section id="s12">
+  <h2><span class="num">12</span> Principais falhas encontradas</h2>
+  <ol>
+    <li><strong>Crítica</strong> — MRP inativo em 10 switches do anel principal (SW5–SW14).</li>
+    <li><strong>Alta</strong> — Caminho paralelo SW13–SW23–SW24–SW14 (candidato a subanel), sem proteção formal.</li>
+    <li><strong>Alta</strong> — Caminho paralelo SW17/SW18–SW20–SW19–SW16–SW15 (candidato a subanel), tocando o anel em dois pontos.</li>
+    <li><strong>Média</strong> — Divergência de firmware do SW1 em relação ao restante do domínio.</li>
+    <li><strong>Baixa</strong> — Domain ID não customizado, idêntico (valor padrão) em três instâncias MRP distintas na mesma planta.</li>
+  </ol>
+</section>
+
+
+<section id="s13">
+  <h2><span class="num">13</span> Análise do MRP</h2>
+  <p>Confirmado: <strong>um único MRP Manager</strong> no domínio (SW2), e os demais 15 switches do anel principal configurados como MRC — conforme boa prática. A VLAN de redundância (3, "FHR-VLAN") é uniforme em todo o anel principal. O Domain ID está no valor padrão em todos os switches (não customizado); isso não impede o funcionamento, mas é registrado como melhoria futura (seção 12, item 5).</p>
+  <p><strong>Achado central:</strong> nos 10 switches SW5–SW14, o parâmetro <code>hmMrpRowStatus</code> está em <code>2 (notInService)</code> em vez de <code>1 (active)</code>. Confirmado com a equipe de campo: o MRP nunca chegou a ser ativado nesses equipamentos desde a instalação. Recovery delay está uniforme (valor 1) em todos os switches do anel principal, inclusive nos 10 inativos — ou seja, quando ativados, já herdam o mesmo tempo de recuperação do restante do domínio.</p>
+</section>
+
+<section id="s14">
+  <h2><span class="num">14</span> Análise das VLANs do backbone</h2>
+  <p>Nos 10 switches críticos (SW5–SW14), a VLAN 3 ("FHR-VLAN") já está corretamente configurada nas duas ring ports de cada um: <strong>tagged</strong> (não untagged), <strong>PVID=1</strong> (tráfego de anel não é o PVID nativo da porta, como esperado), e <strong>ingress filtering desabilitado</strong> — mesmo valor observado nos 6 switches já ativos e funcionando corretamente (SW1, SW2, SW3, SW4, SW17, SW18), ou seja, esse é o padrão do domínio, não uma pendência. As portas estão administrativamente up. Não foi identificada nenhuma ação de VLAN necessária para a correção do anel principal — a única ação obrigatória é a ativação do MRP (seção 22).</p>
+  <p>Nomeação de VLAN "SRM-VLAN" (provável VLAN de serviço/segurança) varia de ID entre switches (2 em uns, 4/5/6 em SW11/SW12) — não afeta o anel (que usa consistentemente VLAN 3), mas é uma inconsistência de nomenclatura a registrar como melhoria futura, não obrigatória.</p>
+</section>
+
+<section id="s15">
+  <h2><span class="num">15</span> RSTP, MSTP, LAG e Ring/Network Coupling</h2>
+  <ul>
+    <li><strong>STP:</strong> desabilitado (<code>hmSysStpEnable=2</code>) em todos os 21 switches analisados — sem conflito com o MRP.</li>
+    <li><strong>LAG/LACP:</strong> tabelas presentes na configuração, mas sem entradas ativas em nenhum switch analisado.</li>
+    <li><strong>Ring/Network Coupling:</strong> presente na configuração de todos os switches, porém com <code>hmRingCplRowStatus = notInService</code> em 100% dos casos — ou seja, é um recurso disponível no equipamento, mas não está em uso hoje em nenhum ponto do anel. Isso é relevante para a Fase 4 (seção 22): o recurso de Coupling já existente pode ser avaliado na Etapa 2 como solução definitiva para as duas ramificações candidatas a subanel, em vez de apenas desabilitar um enlace.</li>
+  </ul>
+</section>
+
+<section id="s16">
+  <h2><span class="num">16</span> Possíveis loops identificados</h2>
+  <table class="data small">
+    <thead><tr><th>Ramificação</th><th>Pontos de contato com o anel</th><th>Classificação</th><th>Ação nesta etapa</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">SW13–SW23–SW24–SW14</td><td class="mono">SW13 (p1) e SW14 (p1) — que já são vizinhos diretos via p16↔p16</td><td>Caminho paralelo / candidato a subanel</td><td>Desabilitar provisoriamente um dos dois pontos (Fase 4)</td></tr>
+      <tr><td class="mono">SW17/SW18–SW20–SW19–SW16–SW15</td><td class="mono">SW17 (via SW15, p3) e SW18 (via SW20, p3) — vizinhos diretos via p4↔p4</td><td>Caminho paralelo / candidato a subanel, com MRP próprio em VLAN 2</td><td>Desabilitar provisoriamente um dos dois pontos (Fase 4)</td></tr>
+    </tbody>
+  </table>
+  <p>Em nenhum dos dois casos foi presumido subanel apenas pela existência de duas conexões — a classificação leva em conta que ambos os pontos de contato ligam a switches que já são vizinhos diretos do anel principal, o que caracteriza caminho paralelo real, não apenas dupla conexão de equipamento.</p>
+</section>
+
+<section id="s17">
+  <h2><span class="num">17</span> Conexões secundárias no limite com o backbone</h2>
+  <p>Conforme o escopo, as ramificações não foram analisadas internamente. Apenas os pontos de conexão ao backbone foram avaliados:</p>
+  <ul>
+    <li><strong>SW13-p1 → SW23:</strong> ramificação para SE Abdon Batista (VLAN 2, MRP próprio ativo).</li>
+    <li><strong>SW14-p1 → SW24:</strong> segundo ponto de contato da mesma ramificação, fechando o caminho paralelo.</li>
+    <li><strong>SW18-p3 → SW20:</strong> ramificação para UAC-U4/UAC-PC (VLAN 2, MRP próprio ativo).</li>
+    <li><strong>SW17-p3 → SW15:</strong> segundo ponto de contato da mesma ramificação.</li>
+  </ul>
+</section>
+
+<section id="s18">
+  <h2><span class="num">18</span> Proteções contra propagação de loops</h2>
+  <p>Confirmado com o cliente: em ambas as ramificações, é operacionalmente aceitável desabilitar provisoriamente um dos dois enlaces até a Etapa 2 — mantendo supervisão e conectividade total da ramificação, com perda apenas da redundância local daquele trecho.</p>
+  <table class="data small">
+    <thead><tr><th>Ramificação</th><th>Enlace que permanece aberto (ativo)</th><th>Enlace a desabilitar provisoriamente</th><th>Proteção recomendada no ponto de contato mantido</th><th>Risco residual</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">SW13–SW23–SW24–SW14</td><td class="mono">SW13(p1)↔SW23(p1) — a confirmar com o cliente qual lado manter</td><td class="mono">SW24(p1)↔SW14(p1)</td><td>Storm Control + Loop Protection na porta mantida (compatibilidade a confirmar na documentação Hirschmann/Belden para o MACH104/firmware 07.0.00)</td><td>Se o enlace mantido cair, SE Abdon Batista fica temporariamente isolada até restauração manual</td></tr>
+      <tr><td class="mono">SW17/SW18–SW20–SW19–SW16–SW15</td><td class="mono">SW17(p3)↔SW15(p1) — a confirmar com o cliente qual lado manter</td><td class="mono">SW18(p3)↔SW20(p1)</td><td>Storm Control + Loop Protection na porta mantida</td><td>Se o enlace mantido cair, UAC-PC/UAC-U4 ficam temporariamente isoladas até restauração manual</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <span class="tag">Pendente de decisão do cliente</span>
+    Falta apenas definir <strong>qual dos dois lados</strong> permanece aberto em cada ramificação (isso depende de qual painel/ponto é operacionalmente mais crítico de manter sempre acessível). Recomendação técnica neutra até essa definição: manter o lado que já está com MRP formalmente mais próximo do anel principal ativo (SW13 e SW17, ambos vizinhos de switches já ativos).
+  </div>
+</section>
+
+<section id="s19">
+  <h2><span class="num">19</span> Diagnóstico individual por switch — matriz de erros e prioridades</h2>
+  <table class="data small">
+<thead><tr><th>Switch</th><th>Porta/Parâmetro</th><th>Configuração atual</th><th>Problema</th><th>Ajuste proposto</th><th>Prioridade</th><th>Evidência</th></tr></thead>
+<tbody>
+<tr><td class="mono">SW5</td><td>Ring Ports 3,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>MRP configurado mas nunca ativado — nunca foi colocado em produção</td><td>Alterar hmMrpRowStatus para active (1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW5.ocf, tabela hmMrpEntry</td></tr>
+<tr><td class="mono">SW6</td><td>Ring Ports 3,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW6.ocf</td></tr>
+<tr><td class="mono">SW7</td><td>Ring Ports 3,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW7.ocf</td></tr>
+<tr><td class="mono">SW8</td><td>Ring Ports 3,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW8.ocf</td></tr>
+<tr><td class="mono">SW9</td><td>Ring Ports 3,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW9.ocf</td></tr>
+<tr><td class="mono">SW10</td><td>Ring Ports 1,7 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW10.ocf</td></tr>
+<tr><td class="mono">SW11</td><td>Ring Ports 1,2 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW11.ocf</td></tr>
+<tr><td class="mono">SW12</td><td>Ring Ports 1,2 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5</td><td>Ativar MRP (RowStatus=1)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW12.ocf</td></tr>
+<tr><td class="mono">SW13</td><td>Ring Ports 2,16 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW5. Adicionalmente: porta 1 (ramal para SW23) não é ring port aqui, mas SW23 trata o enlace equivalente como ring port próprio — assimetria</td><td>Ativar MRP (RowStatus=1); tratar porta 1 na Fase 4 (proteção provisória)</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW13.ocf</td></tr>
+<tr><td class="mono">SW14</td><td>Ring Ports 2,16 — VLAN 3</td><td>hmMrpRowStatus = notInService (2)</td><td>Idem SW13 (porta 1 para SW24)</td><td>Ativar MRP (RowStatus=1); tratar porta 1 na Fase 4</td><td class="prio-critical">Crítica</td><td class="mono small">OCF SW14.ocf</td></tr>
+<tr><td class="mono">SW1</td><td>Firmware</td><td>09.0.00 (demais switches em 07.0.00)</td><td>Divergência de versão de firmware em relação ao restante do anel</td><td>Confirmar compatibilidade de firmware com o restante do domínio MRP; não bloqueante, mas registrar</td><td class="prio-med">Média</td><td class="mono small">OCF SW1.ocf, campo swVersion</td></tr>
+<tr><td class="mono">Domínio (todos)</td><td>Domain ID (MRP)</td><td>Valor padrão idêntico (todos "ff ff...") em 3 instâncias MRP distintas (anel principal + 2 sub-redes VLAN2)</td><td>Ausência de Domain ID customizado por instância — não impede funcionamento hoje, mas é prática de risco quando existem múltiplas instâncias MRP na mesma planta</td><td>Avaliar customização de Domain ID único por instância como melhoria futura (não bloqueante para a correção do anel principal)</td><td class="prio-low">Baixa</td><td class="mono small">OCF de todos os switches, tabela hmMrpEntry</td></tr>
+<tr><td class="mono">SW18 / SW20</td><td>Porta SW18-p3 ↔ SW20-p1</td><td>Enlace fora do MRP do anel principal, entrando em subanel VLAN 2 que toca o anel em 2 pontos (SW17 e SW18)</td><td>Caminho paralelo candidato — ver Fase 4</td><td>Desabilitar provisoriamente um dos dois pontos de contato (a definir: SW20-p1 ou o enlace equivalente do lado SW15/SW17), conforme decisão operacional do cliente</td><td class="prio-high">Alta</td><td class="mono small">DE/PARA + OCF SW18/SW20</td></tr>
+<tr><td class="mono">SW13 / SW23 / SW24 / SW14</td><td>Enlace SW13-p1 e SW24-p1</td><td>Caminho paralelo entre vizinhos diretos do anel (SW13↔SW14 já ligados via p16↔p16)</td><td>Caminho paralelo candidato — ver Fase 4</td><td>Desabilitar provisoriamente um dos dois pontos de contato (a definir: SW13-p1 ou SW24-p1), conforme decisão operacional do cliente</td><td class="prio-high">Alta</td><td class="mono small">DE/PARA + OCF SW13/SW23/SW24/SW14</td></tr>
+</tbody></table>
+</section>
+
+<section id="s20">
+  <h2><span class="num">20</span> Topologia ideal proposta</h2>
+  <p>Mantendo os 16 MACH104 já existentes, sem necessidade de equipamento adicional: os 10 switches críticos passam a MRC ativo, preservando SW2 como único MRM. A porta de backup é bloqueada em um dos lados do MRM (SW2), conforme o protocolo MRP determina automaticamente após a convergência.</p>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">
+<rect x="0" y="0" width="1000" height="800" fill="#FFFFFF"/>
+<line x1="470.0" y1="175.0" x2="556.1" y2="192.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="556.1" y1="192.1" x2="629.1" y2="240.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="629.1" y1="240.9" x2="677.9" y2="313.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="677.9" y1="313.9" x2="695.0" y2="400.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="695.0" y1="400.0" x2="677.9" y2="486.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="677.9" y1="486.1" x2="629.1" y2="559.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="629.1" y1="559.1" x2="556.1" y2="607.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="556.1" y1="607.9" x2="470.0" y2="625.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="470.0" y1="625.0" x2="383.9" y2="607.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="383.9" y1="607.9" x2="310.9" y2="559.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="310.9" y1="559.1" x2="262.1" y2="486.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="262.1" y1="486.1" x2="245.0" y2="400.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="245.0" y1="400.0" x2="262.1" y2="313.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="262.1" y1="313.9" x2="310.9" y2="240.9" stroke="#3FAE85" stroke-width="4"/>
+<line x1="310.9" y1="240.9" x2="383.9" y2="192.1" stroke="#3FAE85" stroke-width="4"/>
+<line x1="383.9" y1="192.1" x2="470.0" y2="175.0" stroke="#3FAE85" stroke-width="4"/>
+<line x1="262.1" y1="486.1" x2="87.5" y2="476.1" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<line x1="245.0" y1="400.0" x2="87.5" y2="476.1" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<rect x="3.5" y="452.1" width="168" height="48" rx="9" fill="#FBF7F0" stroke="#00AEC7" stroke-width="1.6"/>
+<text x="87.5" y="474.1" fill="#163A66" font-size="13" font-weight="600" text-anchor="middle">SW23–SW24</text>
+<text x="87.5" y="491.1" fill="#748097" font-size="10.3" text-anchor="middle">candidato a subanel</text>
+<line x1="262.1" y1="313.9" x2="145.7" y2="183.3" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<line x1="310.9" y1="240.9" x2="145.7" y2="183.3" stroke="#00AEC7" stroke-width="2.5" stroke-dasharray="3,4"/>
+<rect x="40.7" y="159.3" width="210" height="48" rx="9" fill="#FBF7F0" stroke="#00AEC7" stroke-width="1.6"/>
+<text x="145.7" y="181.3" fill="#163A66" font-size="13" font-weight="600" text-anchor="middle">SW15–16–19–20 (VLAN2)</text>
+<text x="145.7" y="198.3" fill="#748097" font-size="10.3" text-anchor="middle">toca o anel em 2 pontos</text>
+<circle cx="470.0" cy="175.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="470.0" y="129.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW1</text>
+<circle cx="556.1" cy="192.1" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="573.7" y="149.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW5</text>
+<circle cx="629.1" cy="240.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="661.6" y="208.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW6</text>
+<circle cx="677.9" cy="313.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="720.4" y="296.3" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW3</text>
+<circle cx="695.0" cy="400.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="741.0" y="400.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW4</text>
+<circle cx="677.9" cy="486.1" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="720.4" y="503.7" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW7</text>
+<circle cx="629.1" cy="559.1" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="661.6" y="591.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW8</text>
+<circle cx="556.1" cy="607.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="573.7" y="650.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW9</text>
+<circle cx="470.0" cy="625.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="470.0" y="671.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW10</text>
+<circle cx="383.9" cy="607.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="366.3" y="650.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW11</text>
+<circle cx="310.9" cy="559.1" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="278.4" y="591.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW12</text>
+<circle cx="262.1" cy="486.1" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="219.6" y="503.7" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW13</text>
+<circle cx="245.0" cy="400.0" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="199.0" y="400.0" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW14</text>
+<circle cx="262.1" cy="313.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="219.6" y="296.3" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW17</text>
+<circle cx="310.9" cy="240.9" r="22" fill="#3FAE85" stroke="#163A66" stroke-width="2"/>
+<text x="278.4" y="208.4" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW18</text>
+<circle cx="383.9" cy="192.1" r="26" fill="#3FAE85" stroke="#1F4C81" stroke-width="4"/>
+<text x="366.3" y="149.6" fill="#1B2C42" font-size="14" text-anchor="middle" font-weight="700">SW2</text>
+<text x="366.3" y="165.6" fill="#1F4C81" font-size="10.5" text-anchor="middle" font-weight="600">MRM</text>
+<circle cx="426.9" cy="183.6" r="11" fill="#FFFFFF" stroke="#E2703A" stroke-width="2.5"/>
+<text x="426.9" y="187.6" fill="#E2703A" font-size="13" text-anchor="middle" font-weight="700">X</text>
+</svg>
+    <div class="legend">
+      <span><span class="dot green"></span> MRP ativo (todos os 16 switches)</span>
+      <span>Borda azul = MRM (SW2)</span>
+      <span>✕ = porta em blocking (backup), determinada automaticamente pelo MRP após a convergência</span>
+    </div>
+  </div>
+  <ul>
+    <li><strong>MRP Manager:</strong> SW2 (mantido)</li>
+    <li><strong>MRP Clients:</strong> os demais 15 switches (mantido, com os 10 críticos passando de inativo para ativo)</li>
+    <li><strong>VLAN de redundância:</strong> 3 — FHR-VLAN (mantida, já uniforme)</li>
+    <li><strong>Domain ID:</strong> mantido no valor padrão para o anel principal nesta correção; customização é melhoria futura, não obrigatória</li>
+    <li><strong>Recovery delay:</strong> 1, uniforme em todo o anel (já é o caso nos switches ativos)</li>
+    <li><strong>Ramificações:</strong> representadas como blocos protegidos, com um dos dois enlaces provisoriamente aberto até a Etapa 2 formalizar subanel/Ring Coupling/Network Coupling (recurso já disponível no firmware, hoje não utilizado — ver seção 15)</li>
+  </ul>
+</section>
+
+<section id="s21">
+  <h2><span class="num">21</span> Comparação entre topologia atual e ideal</h2>
+  <table class="data">
+    <thead><tr><th>Aspecto</th><th>Atual</th><th>Ideal</th></tr></thead>
+    <tbody>
+      <tr><td>Switches com MRP ativo</td><td class="prio-critical">6 de 16 (37,5%)</td><td style="color:var(--accent)">16 de 16 (100%)</td></tr>
+      <tr><td>Redundância efetiva do anel</td><td class="prio-critical">Inexistente (árvore com pontas ativas)</td><td style="color:var(--accent)">Anel MRP completo, convergência sub-segundo típica do protocolo</td></tr>
+      <tr><td>Caminhos paralelos sem controle</td><td class="prio-critical">2 (candidatos a subanel, sem proteção)</td><td style="color:var(--accent)">2 (contidos provisoriamente, com plano formal para Etapa 2)</td></tr>
+      <tr><td>Equipamento adicional necessário</td><td>—</td><td style="color:var(--accent)">Nenhum — usa recursos já existentes no firmware (MRP, Ring/Network Coupling)</td></tr>
+      <tr><td>Alteração de VLAN/porta necessária</td><td>—</td><td style="color:var(--accent)">Nenhuma nos 10 switches críticos</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s22">
+  <h2><span class="num">22</span> Plano detalhado de correção</h2>
+
+  <h3><span class="num">Fase 1</span> Contenção imediata</h3>
+  <p>Nenhum enlace deve ser removido fisicamente. Como confirmado com o cliente, a ativação pode ocorrer com a planta em operação normal — a contenção aqui é apenas de <strong>ordem e verificação</strong>: cada switch é ativado individualmente, com validação de convergência antes de prosseguir para o próximo (seção 23).</p>
+
+  <h3><span class="num">Fase 2</span> Padronização do backbone</h3>
+  <ul>
+    <li>MRP Manager: <strong>SW2</strong> (mantido, sem alteração)</li>
+    <li>MRP Clients: os 15 switches restantes do anel</li>
+    <li>VLAN do MRP: <strong>3</strong>, já uniforme — sem alteração</li>
+    <li>Domain ID: manter valor padrão atual para esta correção (não bloqueante)</li>
+    <li>Recovery delay: <strong>1</strong>, já uniforme nos switches ativos — os 10 switches críticos já estão configurados com esse valor, apenas aguardando ativação</li>
+    <li>Ordem de ativação: a partir das duas pontas já ativas, fechando para o centro (detalhado na seção 23)</li>
+  </ul>
+
+  <h3><span class="num">Fase 3</span> Correção individual dos switches — discriminado switch a switch</h3>
+  <p>Todos os 16 switches do anel principal, com todos os parâmetros relevantes extraídos diretamente da configuração (.ocf) de cada um — valor atual, valor requerido e ação específica. Os 10 cards em <strong>coral</strong> exigem ação obrigatória (ativação do MRP); os 6 em <strong>menta</strong> já estão corretos e entram apenas para validação de campo.</p>
+  <div class="switchgrid">
+  <div class="switchcard ok" data-switch="SW1">
+    <div class="switchcard-head">
+      <h4>SW1 <span class="loc">— PIR-C1</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW1">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW1-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.50</td><td class="mono">10.0.1.50</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW1-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-fw"></td><td>Firmware</td><td class="mono">09.0.00 <span class="warnbadge">divergente</span></td><td class="mono">07.0.00 (padrão do domínio)</td><td>Validar compatibilidade — SW1 está em versão diferente do restante do domínio</td></tr><tr class="chkrow" data-key="SW1-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp1"></td><td>Ring Port 1</td><td class="mono">p11 → SW5</td><td class="mono">p11 → SW5</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW1-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp2"></td><td>Ring Port 2</td><td class="mono">p12 → SW2</td><td class="mono">p12 → SW2</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW1-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW1-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW1-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW1-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW1-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp1tag"></td><td>p11 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp1pvid"></td><td>p11 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp1ing"></td><td>p11 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp1admin"></td><td>p11 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp2tag"></td><td>p12 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp2pvid"></td><td>p12 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp2ing"></td><td>p12 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW1-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW1-rp2admin"></td><td>p12 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div>
+
+  <div class="switchcard ok" data-switch="SW2">
+    <div class="switchcard-head">
+      <h4>SW2 <span class="loc">— PIR-C1</span></h4>
+      <div class="head-right">
+        
+        <span class="progress-badge" data-progress-for="SW2">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW2-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.51</td><td class="mono">10.0.1.51</td><td>—</td></tr><tr class="chkrow" data-key="SW2-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW18</td><td class="mono">p1 → SW18</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW2-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp2"></td><td>Ring Port 2</td><td class="mono">p12 → SW1</td><td class="mono">p12 → SW1</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW2-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-role"></td><td>Papel MRP</td><td class="mono">MRM (Manager)</td><td class="mono">MRM (Manager)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW2-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp2tag"></td><td>p12 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp2pvid"></td><td>p12 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp2ing"></td><td>p12 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW2-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW2-rp2admin"></td><td>p12 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div>
+
+  <div class="switchcard ok" data-switch="SW3">
+    <div class="switchcard-head">
+      <h4>SW3 <span class="loc">— UAC-CF</span></h4>
+      <div class="head-right">
+        
+        <span class="progress-badge" data-progress-for="SW3">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW3-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.52</td><td class="mono">10.0.1.52</td><td>—</td></tr><tr class="chkrow" data-key="SW3-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW6</td><td class="mono">p3 → SW6</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW3-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp2"></td><td>Ring Port 2</td><td class="mono">p4 → SW4</td><td class="mono">p4 → SW4</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW3-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW3-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp2tag"></td><td>p4 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp2pvid"></td><td>p4 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp2ing"></td><td>p4 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW3-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW3-rp2admin"></td><td>p4 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div>
+
+  <div class="switchcard ok" data-switch="SW4">
+    <div class="switchcard-head">
+      <h4>SW4 <span class="loc">— UAC-CF</span></h4>
+      <div class="head-right">
+        
+        <span class="progress-badge" data-progress-for="SW4">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW4-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.53</td><td class="mono">10.0.1.53</td><td>—</td></tr><tr class="chkrow" data-key="SW4-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW7</td><td class="mono">p3 → SW7</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW4-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp2"></td><td>Ring Port 2</td><td class="mono">p4 → SW3</td><td class="mono">p4 → SW3</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW4-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW4-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp2tag"></td><td>p4 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp2pvid"></td><td>p4 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp2ing"></td><td>p4 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW4-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW4-rp2admin"></td><td>p4 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW5">
+    <div class="switchcard-head">
+      <h4>SW5 <span class="loc">— UAC-U1</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW5">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW5-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.54</td><td class="mono">10.0.1.54</td><td>—</td></tr><tr class="chkrow" data-key="SW5-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW1</td><td class="mono">p3 → SW1</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW5-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW6</td><td class="mono">p7 → SW6</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW5-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW5-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW5-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW5-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW5-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW6">
+    <div class="switchcard-head">
+      <h4>SW6 <span class="loc">— UAC-U1</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW6">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW6-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.55</td><td class="mono">10.0.1.55</td><td>—</td></tr><tr class="chkrow" data-key="SW6-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW3</td><td class="mono">p3 → SW3</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW6-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW5</td><td class="mono">p7 → SW5</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW6-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW6-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW6-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW6-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW6-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW7">
+    <div class="switchcard-head">
+      <h4>SW7 <span class="loc">— UAC-U2</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW7">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW7-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.56</td><td class="mono">10.0.1.56</td><td>—</td></tr><tr class="chkrow" data-key="SW7-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW4</td><td class="mono">p3 → SW4</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW7-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW8</td><td class="mono">p7 → SW8</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW7-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW7-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW7-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW7-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW7-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW8">
+    <div class="switchcard-head">
+      <h4>SW8 <span class="loc">— UAC-U2</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW8">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW8-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.57</td><td class="mono">10.0.1.57</td><td>—</td></tr><tr class="chkrow" data-key="SW8-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW9</td><td class="mono">p3 → SW9</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW8-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW7</td><td class="mono">p7 → SW7</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW8-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW8-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW8-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW8-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW8-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW9">
+    <div class="switchcard-head">
+      <h4>SW9 <span class="loc">— UAC-U3</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW9">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW9-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.58</td><td class="mono">10.0.1.58</td><td>—</td></tr><tr class="chkrow" data-key="SW9-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp1"></td><td>Ring Port 1</td><td class="mono">p3 → SW8</td><td class="mono">p3 → SW8</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW9-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW10</td><td class="mono">p7 → SW10</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW9-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW9-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW9-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp1tag"></td><td>p3 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp1pvid"></td><td>p3 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp1ing"></td><td>p3 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp1admin"></td><td>p3 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW9-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW9-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW10">
+    <div class="switchcard-head">
+      <h4>SW10 <span class="loc">— UAC-U3</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW10">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW10-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.59</td><td class="mono">10.0.1.59</td><td>—</td></tr><tr class="chkrow" data-key="SW10-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW11</td><td class="mono">p1 → SW11</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW10-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp2"></td><td>Ring Port 2</td><td class="mono">p7 → SW9</td><td class="mono">p7 → SW9</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW10-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW10-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW10-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp2tag"></td><td>p7 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp2pvid"></td><td>p7 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp2ing"></td><td>p7 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW10-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW10-rp2admin"></td><td>p7 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW11">
+    <div class="switchcard-head">
+      <h4>SW11 <span class="loc">— UAC-TA</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW11">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW11-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.60</td><td class="mono">10.0.1.60</td><td>—</td></tr><tr class="chkrow" data-key="SW11-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW10</td><td class="mono">p1 → SW10</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW11-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp2"></td><td>Ring Port 2</td><td class="mono">p2 → SW12</td><td class="mono">p2 → SW12</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW11-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW11-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW11-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp2tag"></td><td>p2 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp2pvid"></td><td>p2 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp2ing"></td><td>p2 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW11-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW11-rp2admin"></td><td>p2 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW12">
+    <div class="switchcard-head">
+      <h4>SW12 <span class="loc">— UAC-TA</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW12">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW12-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.61</td><td class="mono">10.0.1.61</td><td>—</td></tr><tr class="chkrow" data-key="SW12-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW13</td><td class="mono">p1 → SW13</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW12-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp2"></td><td>Ring Port 2</td><td class="mono">p2 → SW11</td><td class="mono">p2 → SW11</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW12-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW12-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW12-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp2tag"></td><td>p2 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp2pvid"></td><td>p2 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp2ing"></td><td>p2 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW12-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW12-rp2admin"></td><td>p2 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW13">
+    <div class="switchcard-head">
+      <h4>SW13 <span class="loc">— UAC-SE</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW13">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW13-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.62</td><td class="mono">10.0.1.62</td><td>—</td></tr><tr class="chkrow" data-key="SW13-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp1"></td><td>Ring Port 1</td><td class="mono">p2 → SW12</td><td class="mono">p2 → SW12</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW13-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp2"></td><td>Ring Port 2</td><td class="mono">p16 → SW14</td><td class="mono">p16 → SW14</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW13-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW13-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW13-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp1tag"></td><td>p2 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp1pvid"></td><td>p2 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp1ing"></td><td>p2 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp1admin"></td><td>p2 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp2tag"></td><td>p16 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp2pvid"></td><td>p16 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp2ing"></td><td>p16 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW13-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW13-rp2admin"></td><td>p16 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Porta 1 (fora do MRP) conecta à ramificação SW23 — ver Fase 4, não bloqueia esta correção.</p>
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard critical" data-switch="SW14">
+    <div class="switchcard-head">
+      <h4>SW14 <span class="loc">— UAC-SE</span></h4>
+      <div class="head-right">
+        <span class="warnbadge card">1 divergência</span>
+        <span class="progress-badge" data-progress-for="SW14">0/17</span>
+        <span class="statuspill crit">AÇÃO OBRIGATÓRIA</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW14-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.63</td><td class="mono">10.0.1.63</td><td>—</td></tr><tr class="chkrow" data-key="SW14-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp1"></td><td>Ring Port 1</td><td class="mono">p2 → SW17</td><td class="mono">p2 → SW17</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW14-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp2"></td><td>Ring Port 2</td><td class="mono">p16 → SW13</td><td class="mono">p16 → SW13</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW14-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow diverge" data-key="SW14-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Inativo (notInService) <span class="warnbadge">divergente</span></td><td class="mono">Ativo (1)</td><td>ALTERAR de notInService (2) para active (1)</td></tr><tr class="chkrow" data-key="SW14-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp1tag"></td><td>p2 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp1pvid"></td><td>p2 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp1ing"></td><td>p2 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp1admin"></td><td>p2 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp2tag"></td><td>p16 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp2pvid"></td><td>p16 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp2ing"></td><td>p16 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW14-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW14-rp2admin"></td><td>p16 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Porta 1 (fora do MRP) conecta à ramificação SW24 — ver Fase 4, não bloqueia esta correção.</p>
+    <p class="note crit">Única ação necessária: alterar <code>hmMrpRowStatus</code> de <strong>notInService (2)</strong> para <strong>active (1)</strong> em Redundancy &gt; Ring/MRP. Todos os demais parâmetros já estão corretos — nenhuma mudança de VLAN, porta ou cabeamento é necessária.</p>
+  </div>
+
+  <div class="switchcard ok" data-switch="SW17">
+    <div class="switchcard-head">
+      <h4>SW17 <span class="loc">— PIR-PC</span></h4>
+      <div class="head-right">
+        
+        <span class="progress-badge" data-progress-for="SW17">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW17-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.66</td><td class="mono">10.0.1.66</td><td>—</td></tr><tr class="chkrow" data-key="SW17-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW14</td><td class="mono">p1 → SW14</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW17-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp2"></td><td>Ring Port 2</td><td class="mono">p4 → SW18</td><td class="mono">p4 → SW18</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW17-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW17-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp2tag"></td><td>p4 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp2pvid"></td><td>p4 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp2ing"></td><td>p4 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW17-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW17-rp2admin"></td><td>p4 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Porta 3 (fora do MRP) conecta à ramificação SW15 — ver Fase 4, não bloqueia esta correção.</p>
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div>
+
+  <div class="switchcard ok" data-switch="SW18">
+    <div class="switchcard-head">
+      <h4>SW18 <span class="loc">— PIR-PC</span></h4>
+      <div class="head-right">
+        
+        <span class="progress-badge" data-progress-for="SW18">0/17</span>
+        <span class="statuspill ok">VALIDAÇÃO APENAS — sem ação</span>
+      </div>
+    </div>
+    <table class="data small paramtable">
+      <thead><tr><th class="chkcell">✓</th><th>Parâmetro</th><th>Valor atual</th><th>Valor requerido</th><th>Ação</th></tr></thead>
+      <tbody>
+        <tr class="chkrow" data-key="SW18-ip"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-ip"></td><td>IP de gerência</td><td class="mono">10.0.1.67</td><td class="mono">10.0.1.67</td><td>—</td></tr><tr class="chkrow" data-key="SW18-fw"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-fw"></td><td>Firmware</td><td class="mono">07.0.00</td><td class="mono">07.0.00 (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp1"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp1"></td><td>Ring Port 1</td><td class="mono">p1 → SW2</td><td class="mono">p1 → SW2</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW18-rp2"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp2"></td><td>Ring Port 2</td><td class="mono">p4 → SW17</td><td class="mono">p4 → SW17</td><td>Confirmar fisicamente</td></tr><tr class="chkrow" data-key="SW18-role"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-role"></td><td>Papel MRP</td><td class="mono">MRC (Client)</td><td class="mono">MRC (Client)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-vlan"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-vlan"></td><td>VLAN do MRP</td><td class="mono">3 (FHR-VLAN)</td><td class="mono">3 (FHR-VLAN)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-domain"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-domain"></td><td>Domain ID</td><td class="mono">ff (padrão)</td><td class="mono">ff (padrão, igual ao SW2)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-recovery"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-recovery"></td><td>Recovery Delay</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rowstatus"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rowstatus"></td><td>hmMrpRowStatus (estado do MRP)</td><td class="mono">Ativo</td><td class="mono">Ativo (1)</td><td>Já correto</td></tr><tr class="chkrow" data-key="SW18-rp1tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp1tag"></td><td>p1 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp1pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp1pvid"></td><td>p1 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp1ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp1ing"></td><td>p1 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp1admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp1admin"></td><td>p1 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp2tag"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp2tag"></td><td>p4 — Tagged em VLAN 3</td><td class="mono">Sim</td><td class="mono">Sim</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp2pvid"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp2pvid"></td><td>p4 — PVID</td><td class="mono">1</td><td class="mono">1</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp2ing"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp2ing"></td><td>p4 — Ingress filtering</td><td class="mono">Desabilitado</td><td class="mono">Desabilitado (padrão do domínio)</td><td>—</td></tr><tr class="chkrow" data-key="SW18-rp2admin"><td class="chkcell"><input type="checkbox" class="taskchk" data-key="SW18-rp2admin"></td><td>p4 — Estado administrativo</td><td class="mono">Up</td><td class="mono">Up</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Porta 3 (fora do MRP) conecta à ramificação SW20 — ver Fase 4, não bloqueia esta correção.</p>
+    <p class="note ok">Switch já corretamente configurado e ativo — nenhuma ação necessária nesta fase, apenas validar em campo os valores acima.</p>
+  </div></div>
+  <p class="note">Procedimento operacional comum aos 10 switches com ação obrigatória, na ordem indicada na seção 23: acessar <code>Redundancy &gt; Ring/MRP</code>, alterar <code>hmMrpRowStatus</code> para <code>active</code>, executar <em>Configuration Check / Save</em>, aguardar convergência, confirmar que a porta de backup esperada entra em modo bloqueado apenas em um lado, checar ausência de erros de MRP e de MAC flapping por pelo menos 10 minutos antes de prosseguir ao próximo switch.</p>
+
+  <h3><span class="num">Fase 4</span> Proteção provisória das ramificações</h3>
+  <p>Detalhado na seção 18. Resumo da ação: desabilitar um dos dois enlaces em cada uma das duas ramificações candidatas a subanel, aplicar Storm Control/Loop Protection no enlace mantido (sujeito à confirmação de suporte no firmware 07.0.00 do MACH104 via documentação oficial Hirschmann/Belden), e registrar a informação pendente para a Etapa 2 formalizar a solução definitiva (subanel, Ring Coupling ou Network Coupling — recurso já presente, hoje não utilizado).</p>
+
+  <h3><span class="num">Fase 5</span> Fechamento e teste do anel</h3>
+  <p>Após os 10 switches estarem ativos e validados individualmente (Fase 3), realizar o teste de fechamento completo do anel: confirmar que exatamente uma porta fica bloqueada no domínio (esperado: uma das ring ports do SW2, o MRM), monitorar por 24h sem alarmes de MRP, sem MAC flapping, e sem impacto nas comunicações IEC-104/Modbus/DNP3 dos painéis de automação.</p>
+
+  <h3><span class="num">Fase 6</span> Rollback</h3>
+  <table class="data small">
+    <thead><tr><th>Situação</th><th>Ação de rollback</th><th>Tempo máximo para tentativa</th></tr></thead>
+    <tbody>
+      <tr><td>Switch recém-ativado não converge ou gera MAC flapping</td><td>Reverter <code>hmMrpRowStatus</code> para <code>notInService (2)</code> nesse switch específico; não prosseguir para o próximo até investigar</td><td>10 minutos de observação por switch</td></tr>
+      <tr><td>Perda de comunicação com painéis de automação durante a ativação</td><td>Reverter o último switch ativado; restaurar backup de configuração salvo antes do início da Fase 3</td><td>Imediato</td></tr>
+      <tr><td>Ramificação protegida (Fase 4) gera instabilidade após desabilitar o enlace redundante</td><td>Reabilitar o enlace desabilitado; manter ambos os enlaces ativos até reavaliação</td><td>Imediato</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <span class="tag">Pré-requisito obrigatório</span>
+    Realizar backup completo da configuração (<code>.ocf</code>) de todos os 16 switches do anel principal antes do início da Fase 3 — inclusive dos 6 já ativos, para garantir ponto de retorno idêntico ao estado atual validado nesta análise.
+  </div>
+</section>
+
+<section id="s23">
+  <h2><span class="num">23</span> Sequência de implantação</h2>
+  <p>Ativação a partir das duas pontas já ativas do anel, fechando para o centro — evita ativar um trecho de MRP sem continuidade imediata com um segmento já funcional:</p>
+  <div class="timeline-grid">
+    <div class="timeline-col">
+      <div class="timeline-col-head">Lado A <span>a partir de SW3/SW4, já ativos</span></div>
+      <ol class="timeline-list">
+        <li><span class="tstep">1º</span> <span class="tsw">SW6</span> <span class="tnote">vizinho de SW3, já ativo</span></li>
+        <li><span class="tstep">2º</span> <span class="tsw">SW5</span> <span class="tnote">fecha com SW1, já ativo</span></li>
+      </ol>
+    </div>
+    <div class="timeline-col">
+      <div class="timeline-col-head">Lado B <span>a partir de SW4, já ativo</span></div>
+      <ol class="timeline-list">
+        <li><span class="tstep">1º</span> <span class="tsw">SW7</span></li>
+        <li><span class="tstep">2º</span> <span class="tsw">SW8</span></li>
+        <li><span class="tstep">3º</span> <span class="tsw">SW9</span></li>
+        <li><span class="tstep">4º</span> <span class="tsw">SW10</span></li>
+        <li><span class="tstep">5º</span> <span class="tsw">SW11</span></li>
+        <li><span class="tstep">6º</span> <span class="tsw">SW12</span></li>
+        <li><span class="tstep">7º</span> <span class="tsw">SW13</span></li>
+        <li><span class="tstep">8º</span> <span class="tsw">SW14</span> <span class="tnote">fecha com SW17, já ativo</span></li>
+      </ol>
+    </div>
+  </div>
+  <p class="note">Validação de convergência (itens 9 a 11 do procedimento da Fase 3) obrigatória entre cada ativação, antes de prosseguir para a próxima.</p>
+</section>
+
+<section id="s24">
+  <h2><span class="num">24</span> Plano de testes</h2>
+  <table class="data small">
+<thead><tr><th>Teste</th><th>Ação</th><th>Resultado esperado</th><th>Critério de aprovação</th><th>Condição de rollback</th></tr></thead>
+<tbody>
+<tr><td>Ativação MRP switch a switch (10x)</td><td>Alterar RowStatus notInService→active em 1 switch por vez, na ordem definida (pontas→centro)</td><td>Convergência sem perda de comunicação; porta backup entra em blocking no ponto esperado</td><td>Nenhuma queda de comunicação IEC-104/Modbus/DNP3 observada; sem MAC flapping por 10 min</td><td>Reverter RowStatus para notInService no switch recém-alterado</td></tr>
+<tr><td>Teste de abertura de cada enlace do anel (pós-ativação completa)</td><td>Desconectar fisicamamente 1 enlace por vez, com planta em operação</td><td>MRP reconverge, tráfego reroteia pelo caminho alternativo</td><td>Tempo de reconvergência dentro do especificado pelo fabricante para MACH104/MRP (validar valor exato na documentação Hirschmann antes do teste)</td><td>Reconectar o enlace; se não reconvergir, reverter para o RowStatus anterior</td></tr>
+<tr><td>Reinicialização do MRM (SW2)</td><td>Reiniciar SW2</td><td>Um MRC assume temporariamente enquanto SW2 reinicializa OU anel aguarda seu retorno, conforme comportamento padrão MRP</td><td>Anel permanece estável, sem loop, e SW2 retoma papel de MRM ao voltar</td><td>Rollback manual se instabilidade for detectada</td></tr>
+<tr><td>Reinicialização de um MRC (rotativo entre os 10 corrigidos)</td><td>Reiniciar 1 switch por vez</td><td>Anel reconverge normalmente</td><td>Sem impacto nos demais switches, sem loop</td><td>N/A — comportamento esperado do protocolo</td></tr>
+<tr><td>Teste controlado de uma ramificação (a combinar qual)</td><td>Simular queda do enlace único restante numa ramificação após proteção provisória (Fase 4)</td><td>Ramificação fica isolada, mas anel principal permanece estável</td><td>Anel principal não sofre nenhuma instabilidade; alarme de perda de comunicação da ramificação é gerado</td><td>Restaurar o enlace da ramificação</td></tr>
+<tr><td>Verificação de MAC flapping pós-ativação</td><td>Monitorar tabela de endereços MAC por 24h após ativação completa</td><td>Nenhum MAC alternando entre portas de anel</td><td>Zero ocorrências de flapping</td><td>Investigar e, se necessário, reverter o switch envolvido</td></tr>
+</tbody></table>
+</section>
+
+<section id="s25">
+  <h2><span class="num">25</span> Plano de rollback (consolidado)</h2>
+  <p>Ver Fase 6 (seção 22) para o detalhamento completo. Resumo: rollback é sempre local ao switch em ativação, reversível em minutos, sem impacto nos demais switches do anel — dado que a ativação é sequencial e validada individualmente.</p>
+</section>
+
+<section id="s26">
+  <h2><span class="num">26</span> Pendências para a Etapa 2</h2>
+  <ul>
+    <li>Definição final (subanel / Ring Coupling / Network Coupling) para a ramificação SW13–SW23–SW24–SW14;</li>
+    <li>Definição final para a ramificação SW17/SW18–SW20–SW19–SW16–SW15;</li>
+    <li>Confirmação de qual lado de cada ramificação permanece aberto durante a proteção provisória (Fase 4);</li>
+    <li>Catalogação das capturas de tela (LLDP, contadores de porta, estado operacional ao vivo) para elevar a confiança dos achados desta etapa;</li>
+    <li>Confirmação de compatibilidade de firmware do SW1 (09.0.00) com o restante do domínio (07.0.00);</li>
+    <li>Avaliação de customização de Domain ID por instância MRP (melhoria futura, não obrigatória);</li>
+    <li>Análise interna das ramificações PIU/RV/RT/UAC e demais painéis conectados aos switches principais, por unidade geradora.</li>
+  </ul>
+</section>
+
+<section id="s27">
+  <h2><span class="num">27</span> Conclusão</h2>
+  <p>O anel principal da UHE Garibaldi tem uma causa raiz clara, confirmada e de correção pontual: 10 dos 16 switches do backbone nunca tiveram o MRP ativado. A configuração de VLAN e porta já está correta nesses equipamentos, o que reduz o risco da correção a um procedimento de ativação sequencial, executável com a planta em operação normal, sem necessidade de equipamento adicional. As duas ramificações candidatas a subanel são contidas provisoriamente sem impacto na disponibilidade de supervisão, e ficam com plano formal de fechamento definitivo na Etapa 2.</p>
+</section>
+
+<section id="s28">
+  <h2><span class="num">28</span> Anexos técnicos</h2>
+  <ul>
+    <li>Planilha DE/PARA (fonte primária da topologia física)</li>
+    <li>21 arquivos <code>.ocf</code> (Hirschmann MACH104), parâmetros MRP, VLAN (Q-BRIDGE-MIB) e portas (IF-MIB) extraídos programaticamente</li>
+    <li>Documento de projeto REV10 (referência secundária)</li>
+    <li>Registro de validação direta com a equipe de campo (3 rodadas de perguntas bloqueantes, respondidas)</li>
+  </ul>
+</section>
+</main>
+<footer>Relatório técnico gerado a partir de planilha DE/PARA validada em campo, 21 arquivos de configuração Hirschmann MACH104 (.ocf) e validação direta com a equipe de campo. Etapa 1 — Backbone Principal. Pendências para a Etapa 2 na seção 26.</footer>
+<script>
+(function(){
+  var STORAGE_KEY = 'anelGaribaldiChecklistV1';
+  var state = {};
+  try {
+    state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch(e) { state = {}; }
+
+  function save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  }
+
+  function updateCardProgress(card){
+    var boxes = card.querySelectorAll('input.taskchk');
+    var total = boxes.length, checked = 0;
+    boxes.forEach(function(b){ if(b.checked) checked++; });
+    var badge = card.querySelector('.progress-badge');
+    if(badge){
+      badge.textContent = checked + '/' + total;
+      badge.classList.toggle('done', checked === total);
+    }
+  }
+
+  function updateGlobalProgress(){
+    var all = document.querySelectorAll('input.taskchk');
+    var total = all.length, checked = 0;
+    all.forEach(function(b){ if(b.checked) checked++; });
+    var label = document.getElementById('global-progress-label');
+    var bar = document.getElementById('global-progress-bar');
+    if(label) label.textContent = 'Checklist: ' + checked + '/' + total + ' concluídos';
+    if(bar) bar.style.width = (total ? (checked/total*100) : 0) + '%';
+  }
+
+  var boxes = document.querySelectorAll('input.taskchk');
+  boxes.forEach(function(box){
+    var key = box.getAttribute('data-key');
+    if(state[key]){
+      box.checked = true;
+      var row = box.closest('tr.chkrow');
+      if(row) row.classList.add('done');
+    }
+    box.addEventListener('change', function(){
+      state[key] = box.checked;
+      save();
+      var row = box.closest('tr.chkrow');
+      if(row) row.classList.toggle('done', box.checked);
+      var card = box.closest('.switchcard');
+      if(card) updateCardProgress(card);
+      updateGlobalProgress();
+    });
+  });
+
+  document.querySelectorAll('.switchcard').forEach(updateCardProgress);
+  updateGlobalProgress();
+
+  var resetBtn = document.getElementById('reset-checklist');
+  if(resetBtn){
+    resetBtn.addEventListener('click', function(){
+      if(!confirm('Isso vai desmarcar todos os itens do checklist neste documento. Confirmar?')) return;
+      state = {};
+      save();
+      boxes.forEach(function(box){
+        box.checked = false;
+        var row = box.closest('tr.chkrow');
+        if(row) row.classList.remove('done');
+      });
+      document.querySelectorAll('.switchcard').forEach(updateCardProgress);
+      updateGlobalProgress();
+    });
+  }
+})();
+</script>
+</body>
+</html>
